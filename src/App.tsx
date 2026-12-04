@@ -1,13 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Clock } from './components/Clock';
-import { buildTimeline, currentIndex, type Run, type Task } from './lib/timeline';
-
-// 仮のタスク（色は色覚多様性に配慮した配色）
-const TASKS: Task[] = [
-  { id: 'meal', name: 'ごはん', emoji: '🍚', minutes: 15, color: '#E69F00' },
-  { id: 'dress', name: 'きがえ', emoji: '👕', minutes: 5, color: '#56B4E9' },
-  { id: 'teeth', name: 'はみがき', emoji: '🪥', minutes: 5, color: '#009E73' },
-];
+import { Settings } from './components/Settings';
+import { loadRun, loadTasks, saveRun, saveTasks } from './lib/storage';
+import { buildTimeline, currentIndex, validateTasks, type Run, type Task } from './lib/timeline';
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
@@ -25,14 +20,32 @@ function useNow() {
 
 export default function App() {
   const now = useNow();
-  const [run, setRun] = useState<Run | null>(null);
+  const [tasks, setTasks] = useState<Task[]>(loadTasks);
+  // 実行中だった状態はリロード後も復元する（終了済みなら設定画面から）
+  const [run, setRun] = useState<Run | null>(() => {
+    const r = loadRun();
+    return r && currentIndex(buildTimeline(loadTasks(), r), Date.now()) >= 0 ? r : null;
+  });
 
-  const segments = run ? buildTimeline(TASKS, run) : [];
+  const changeTasks = (t: Task[]) => {
+    setTasks(t);
+    saveTasks(t);
+  };
+  const changeRun = (r: Run | null) => {
+    setRun(r);
+    saveRun(r);
+  };
+
+  const segments = run ? buildTimeline(tasks, run) : [];
   const idx = run ? currentIndex(segments, now) : -1;
   const current = idx >= 0 ? segments[idx].task : null;
 
-  const start = () => setRun({ startedAt: Date.now(), skippedAt: {} });
-  const next = () => setRun((r) => (r ? { ...r, skippedAt: { ...r.skippedAt, [idx]: Date.now() } } : r));
+  const start = () => {
+    if (validateTasks(tasks) === null) changeRun({ startedAt: Date.now(), skippedAt: {} });
+  };
+  const next = () => {
+    if (run) changeRun({ ...run, skippedAt: { ...run.skippedAt, [idx]: Date.now() } });
+  };
 
   return (
     <main className="app">
@@ -41,24 +54,27 @@ export default function App() {
       </section>
       <section className="panel">
         <div className="digital">{new Date(now).toLocaleTimeString('ja-JP', { hour12: false })}</div>
-        <div className="current">
-          {current && (
-            <>
-              <span className="emoji">{current.emoji}</span>
-              <span className="name">{current.name}</span>
-            </>
-          )}
-        </div>
-        <div className="buttons">
-          {current ? (
-            <>
-              <button onClick={next}>つぎへ</button>
-              <button className="ghost" onClick={() => setRun(null)}>ちゅうし</button>
-            </>
-          ) : (
-            <button onClick={start}>スタート</button>
-          )}
-        </div>
+        {run ? (
+          <>
+            <div className="current">
+              {current && (
+                <>
+                  <span className="emoji">{current.emoji}</span>
+                  <span className="name">{current.name}</span>
+                </>
+              )}
+            </div>
+            {current && (
+              <div className="buttons">
+                <button className="big" onClick={next}>つぎへ</button>
+                <button className="big ghost" onClick={() => changeRun(null)}>ちゅうし</button>
+              </div>
+            )}
+            <button className="gear" aria-label="設定" onClick={() => changeRun(null)}>⚙</button>
+          </>
+        ) : (
+          <Settings tasks={tasks} onChange={changeTasks} onStart={start} />
+        )}
       </section>
     </main>
   );

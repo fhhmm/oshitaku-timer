@@ -1,4 +1,4 @@
-import { hourAngle, minuteAngle, polar, secondAngle, sectorPath } from '../lib/geometry';
+import { hourAngle, minuteAngle, polar, sectorPath, secondAngle } from '../lib/geometry';
 import type { Segment } from '../lib/timeline';
 
 const C = 200;

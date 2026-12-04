@@ -9,4 +9,5 @@ npm test        # 時間ロジックのテスト
 npm run build   # dist/ に静的ファイルを出力
 ```
 
-未実装: 設定画面、localStorage、音、Wake Lock、PWA。
+実装済み: 時計と扇形、設定画面、localStorage保存と実行状態の復元。
+未実装: 音、Wake Lock、PWA。

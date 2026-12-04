@@ -25,3 +25,15 @@ export function buildTimeline(tasks: Task[], run: Run): Segment[] {
 export function currentIndex(timeline: Segment[], now: number): number {
   return timeline.findIndex((s) => now < s.end);
 }
+
+export const MAX_TASKS = 5;
+
+/** 問題なければ null、あれば理由を返す */
+export function validateTasks(tasks: Task[]): string | null {
+  if (tasks.length < 1) return 'タスクを1つ以上入れてください';
+  if (tasks.length > MAX_TASKS) return `タスクは${MAX_TASKS}つまでです`;
+  if (tasks.some((t) => !Number.isInteger(t.minutes) || t.minutes < 1 || t.minutes > MAX_TOTAL_MINUTES))
+    return `時間は1〜${MAX_TOTAL_MINUTES}分です`;
+  if (totalMinutes(tasks) > MAX_TOTAL_MINUTES) return `合計は${MAX_TOTAL_MINUTES}分までです`;
+  return null;
+}
