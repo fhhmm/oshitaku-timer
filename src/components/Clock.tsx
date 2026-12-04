@@ -1,4 +1,4 @@
-import { hourAngle, minuteAngle, polar, sectorPath, secondAngle } from '../lib/geometry';
+import { hourAngle, minuteAngle, polar, secondAngle, sectorPath } from '../lib/geometry';
 import type { Segment } from '../lib/timeline';
 
 const C = 200;
@@ -14,9 +14,15 @@ export function Clock({ now, segments }: Props) {
       {segments.map((s) => {
         // 過ぎた部分は消え、これからの部分だけが残る（分針の盤面で表現）
         const from = Math.max(now, s.start);
-        const span = ((s.end - from) / 60_000) * 6;
+        if (s.end <= from) return null;
+
+        const startDeg = minuteAngle(from);
+        let endDeg = minuteAngle(s.end);
+        if (endDeg < startDeg) endDeg += 360;
+        const span = endDeg - startDeg;
         if (span <= 0) return null;
-        return <path key={s.task.id} d={sectorPath(C, C, R - 4, minuteAngle(from), span)} fill={s.task.color} />;
+
+        return <path key={s.task.id} d={sectorPath(C, C, R - 4, startDeg, span)} fill={s.task.color} />;
       })}
 
       {Array.from({ length: 60 }, (_, i) => {

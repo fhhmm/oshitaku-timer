@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Clock } from './components/Clock';
 import { Settings } from './components/Settings';
-import { loadRun, loadTasks, saveRun, saveTasks } from './lib/storage';
 import { playChime, unlockAudio } from './lib/sound';
-import { keepScreenOn } from './lib/wakelock';
+import { loadRun, loadTasks, saveRun, saveTasks } from './lib/storage';
 import { buildTimeline, currentIndex, pendingNotification, validateTasks, type Run, type Task } from './lib/timeline';
+import { keepScreenOn } from './lib/wakelock';
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
@@ -39,6 +39,34 @@ export default function App() {
   };
 
   const segments = run ? buildTimeline(tasks, run) : [];
+  const clockSegments = (() => {
+    let doneFirst = false;
+    let prevEnd: number | null = null;
+
+    return segments.map((s) => {
+      const start = prevEnd !== null ? Math.max(s.start, prevEnd) : s.start;
+      const from = Math.max(now, start);
+
+      // すでに過ぎたセグメントはそのまま通す
+      if (s.end <= from) {
+        prevEnd = s.end;
+        return { ...s, start };
+      }
+
+      // 最初の有効セグメントは終点を分単位で切り上げ
+      if (!doneFirst) {
+        doneFirst = true;
+        const ceilEnd = Math.ceil(s.end / 60_000) * 60_000;
+        prevEnd = ceilEnd;
+        return { ...s, start, end: ceilEnd };
+      }
+
+      // 2つ目以降は直前の終点（分ぴったり）からタスクの分数ぶんそのまま伸ばす
+      const alignedEnd = start + s.task.minutes * 60_000;
+      prevEnd = alignedEnd;
+      return { ...s, start, end: alignedEnd };
+    });
+  })();
   const idx = run ? currentIndex(segments, now) : -1;
   const current = idx >= 0 ? segments[idx].task : null;
 
@@ -73,7 +101,7 @@ export default function App() {
   return (
     <main className="app">
       <section className="clock">
-        <Clock now={now} segments={segments} />
+        <Clock now={now} segments={clockSegments} />
       </section>
       <section className="panel">
         <div className="digital">{new Date(now).toLocaleTimeString('ja-JP', { hour12: false })}</div>
