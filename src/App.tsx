@@ -3,6 +3,7 @@ import { Clock } from './components/Clock';
 import { Settings } from './components/Settings';
 import { loadRun, loadTasks, saveRun, saveTasks } from './lib/storage';
 import { playChime, unlockAudio } from './lib/sound';
+import { keepScreenOn } from './lib/wakelock';
 import { buildTimeline, currentIndex, pendingNotification, validateTasks, type Run, type Task } from './lib/timeline';
 
 function useNow() {
@@ -49,6 +50,9 @@ export default function App() {
   const next = () => {
     if (run) changeRun({ ...run, skippedAt: { ...run.skippedAt, [idx]: Date.now() } });
   };
+
+  // 画面は常時点灯させる
+  useEffect(() => keepScreenOn(), []);
 
   // リロード後などでも、最初のタップで音を有効にする
   useEffect(() => {
