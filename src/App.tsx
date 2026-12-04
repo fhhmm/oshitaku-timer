@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Clock } from './components/Clock';
 import { Settings } from './components/Settings';
 import { loadRun, loadTasks, saveRun, saveTasks } from './lib/storage';
-import { buildTimeline, currentIndex, validateTasks, type Run, type Task } from './lib/timeline';
+import { playChime, unlockAudio } from './lib/sound';
+import { buildTimeline, currentIndex, pendingNotification, validateTasks, type Run, type Task } from './lib/timeline';
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
@@ -41,11 +42,29 @@ export default function App() {
   const current = idx >= 0 ? segments[idx].task : null;
 
   const start = () => {
-    if (validateTasks(tasks) === null) changeRun({ startedAt: Date.now(), skippedAt: {} });
+    if (validateTasks(tasks) !== null) return;
+    unlockAudio();
+    changeRun({ startedAt: Date.now(), skippedAt: {}, notified: 0 });
   };
   const next = () => {
     if (run) changeRun({ ...run, skippedAt: { ...run.skippedAt, [idx]: Date.now() } });
   };
+
+  // リロード後などでも、最初のタップで音を有効にする
+  useEffect(() => {
+    const events = ['pointerdown', 'pointerup'] as const;
+    events.forEach((e) => window.addEventListener(e, unlockAudio));
+    return () => events.forEach((e) => window.removeEventListener(e, unlockAudio));
+  }, []);
+
+  // タスクが終わったら1回だけ鳴らし、処理済みの数を保存する（再鳴動の防止）
+  useEffect(() => {
+    if (!run) return;
+    const p = pendingNotification(segments, run, now);
+    if (!p) return;
+    changeRun({ ...run, notified: p.ended });
+    if (p.play) playChime();
+  });
 
   return (
     <main className="app">

@@ -18,7 +18,8 @@ describe('parseTasks', () => {
 
 describe('parseRun', () => {
   it('accepts a valid run', () => {
-    expect(parseRun({ startedAt: 1, skippedAt: { 0: 5 } })).toEqual({ startedAt: 1, skippedAt: { 0: 5 } });
+    expect(parseRun({ startedAt: 1, skippedAt: { 0: 5 }, notified: 2 })).toEqual({ startedAt: 1, skippedAt: { 0: 5 }, notified: 2 });
+    expect(parseRun({ startedAt: 1, skippedAt: {} })?.notified).toBe(0); // 古い保存データ
   });
   it('rejects broken data', () => {
     expect(parseRun(null)).toBeNull();

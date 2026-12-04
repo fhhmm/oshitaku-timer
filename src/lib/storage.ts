@@ -34,7 +34,8 @@ export function parseRun(v: unknown): Run | null {
     if (!Number.isInteger(Number(k)) || typeof val !== 'number') return null;
     skippedAt[Number(k)] = val;
   }
-  return { startedAt: o.startedAt, skippedAt };
+  const notified = typeof o.notified === 'number' && o.notified >= 0 ? Math.floor(o.notified) : 0;
+  return { startedAt: o.startedAt, skippedAt, notified };
 }
 
 // localStorage が使えない・壊れている場合も落とさない

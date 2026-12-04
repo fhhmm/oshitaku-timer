@@ -2,8 +2,8 @@
 
 export type Task = { id: string; name: string; emoji: string; minutes: number; color: string };
 
-/** startedAt: 開始時刻 / skippedAt[i]: タスクiを「次へ」で打ち切った時刻 */
-export type Run = { startedAt: number; skippedAt: Record<number, number> };
+/** startedAt: 開始時刻 / skippedAt[i]: タスクiを「次へ」で打ち切った時刻 / notified: 終了の音を処理済みのタスク数 */
+export type Run = { startedAt: number; skippedAt: Record<number, number>; notified: number };
 
 export type Segment = { task: Task; start: number; end: number };
 
@@ -36,4 +36,19 @@ export function validateTasks(tasks: Task[]): string | null {
     return `時間は1〜${MAX_TOTAL_MINUTES}分です`;
   if (totalMinutes(tasks) > MAX_TOTAL_MINUTES) return `合計は${MAX_TOTAL_MINUTES}分までです`;
   return null;
+}
+
+/** 終了を過ぎてからこの時間内なら鳴らす（復元時など、大きく遅れた分は鳴らさない） */
+export const NOTIFY_GRACE_MS = 10_000;
+
+/** 新たに終わったタスクがあれば { ended: 終了済みの数, play: 音を鳴らすか }、なければ null */
+export function pendingNotification(
+  timeline: Segment[],
+  run: Run,
+  now: number,
+): { ended: number; play: boolean } | null {
+  const idx = currentIndex(timeline, now);
+  const ended = idx === -1 ? timeline.length : idx;
+  if (ended <= run.notified) return null;
+  return { ended, play: now - timeline[ended - 1].end <= NOTIFY_GRACE_MS };
 }
