@@ -111,7 +111,16 @@ export default function App() {
               {current && (
                 <>
                   <span className="emoji">{current.emoji}</span>
-                  <span className="name">{current.name}</span>
+                  <span
+                    className="name"
+                    style={{
+                      background: `linear-gradient(transparent 75%, ${current.color} 30%, ${current.color} 92%, transparent 92%)`,
+                      padding: '0 4px',
+                      borderRadius: '2px',
+                    }}
+                  >
+                    {current.name}
+                  </span>
                 </>
               )}
             </div>
