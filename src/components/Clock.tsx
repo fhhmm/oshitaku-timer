@@ -1,4 +1,4 @@
-import { hourAngle, minuteAngle, polar, sectorPath, secondAngle } from '../lib/geometry';
+import { hourAngle, minuteAngle, polar, secondAngle, sectorPath } from '../lib/geometry';
 import type { Segment } from '../lib/timeline';
 
 const C = 200;
@@ -41,10 +41,10 @@ export function Clock({ now, segments }: Props) {
       <g className="hand" transform={`rotate(${minuteAngle(now)} ${C} ${C})`}>
         <line x1={C} y1={C + 18} x2={C} y2={C - 142} strokeWidth={8} />
       </g>
-      <g transform={`rotate(${secondAngle(now)} ${C} ${C})`}>
-        <line x1={C} y1={C + 24} x2={C} y2={C - 160} stroke="#D62839" strokeWidth={3} strokeLinecap="round" />
+      <g className="hand" transform={`rotate(${secondAngle(now)} ${C} ${C})`}>
+        <line x1={C} y1={C + 24} x2={C} y2={C - 160} strokeWidth={3} />
       </g>
-      <circle cx={C} cy={C} r={9} fill="#D62839" />
+      <circle cx={C} cy={C} r={9} className="hub" />
     </svg>
   );
 }
